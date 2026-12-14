@@ -88,14 +88,14 @@ LightPanel {
             text: Apps.stripMarkup(root.notification ? root.notification.summary : "")
             color: Theme.headerText
             font.bold: true
-            font.pixelSize: Config.fontSize + 3
+            font.pixelSize: Config.fontTitle
             elide: Text.ElideRight
         }
         WText {
             width: parent.width
             visible: text !== ""
             text: Apps.stripMarkup(root.notification ? root.notification.body : "")
-            font.pixelSize: Config.fontSize + 3
+            font.pixelSize: Config.fontTitle
             wrapMode: Text.Wrap
             maximumLineCount: 5
             elide: Text.ElideRight
@@ -126,7 +126,7 @@ LightPanel {
             visible: text !== ""
             text: Apps.stripMarkup(root.notification ? root.notification.appName : "")
             color: Theme.textDim
-            font.pixelSize: Config.fontSize - 2
+            font.pixelSize: Config.fontCaption
         }
     }
 

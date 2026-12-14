@@ -47,6 +47,7 @@ MouseArea {
         WText {
             width: parent.width
             text: root.entry ? (root.entry.name || "") : ""
+            font.pixelSize: Config.fontLabel
             elide: Text.ElideRight
         }
         WText {
@@ -54,7 +55,7 @@ MouseArea {
             visible: text !== ""
             text: root.subtitle
             color: Theme.textDim
-            font.pixelSize: Config.fontSize - 1
+            font.pixelSize: Config.fontSmall
             elide: Text.ElideRight
         }
     }

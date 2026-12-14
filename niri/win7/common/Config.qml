@@ -25,7 +25,19 @@ Singleton {
     readonly property int barHeightScaled: Math.round(barHeight * scale)
     // "Segoe UI" deixa mais fiel, se a fonte estiver instalada.
     readonly property string fontFamily: "Noto Sans"
-    readonly property int fontSize: 12            // pixels (base; escalado via transform)
+
+    // ── Escala tipográfica ───────────────────────────────────
+    // Tudo deriva de fontSize: mude só este número e a hierarquia
+    // inteira de texto acompanha. Nos componentes, use os nomes
+    // (fontBody, fontLarge, …) em vez de "Config.fontSize ± N".
+    readonly property int fontSize:    12             // base (px) — o "knob"
+    readonly property int fontGlyph:   fontSize - 3   //  9 — glifos/setas decorativas
+    readonly property int fontCaption: fontSize - 2   // 10 — legendas / texto secundário
+    readonly property int fontSmall:   fontSize - 1   // 11 — subtítulos
+    readonly property int fontBody:    fontSize       // 12 — corpo (padrão do WText)
+    readonly property int fontLabel:   fontSize + 1   // 13 — ênfase (itens de lista)
+    readonly property int fontLarge:   fontSize + 2   // 14 — relógio
+    readonly property int fontTitle:   fontSize + 3   // 15 — títulos (notificações)
     readonly property string locale: "pt_BR"      // datas do relógio/calendário
     readonly property string startIcon: "start-here"   // ícone do botão Iniciar (tema de ícones)
     readonly property string avatarPath: home + "/.face"
@@ -67,7 +79,6 @@ Singleton {
     readonly property var computerCommand: ["xdg-open", "/"]
     // "Painel de Controle" abre este arquivo de configuração.
     readonly property var controlPanelCommand: ["xdg-open", Quickshell.shellDir + "/common/Config.qml"]
-    readonly property var mixerCommand: ["pavucontrol"]
     readonly property var shutdownCommand: ["systemctl", "poweroff"]
     readonly property var rebootCommand: ["systemctl", "reboot"]
     readonly property var suspendCommand: ["systemctl", "suspend"]

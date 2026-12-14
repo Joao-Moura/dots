@@ -2,7 +2,6 @@ import QtQuick
 import Quickshell
 import Quickshell.Widgets
 import qs.common
-import qs.services
 
 // Menu Iniciar: fixados / Todos os Programas / busca à esquerda,
 // pastas e energia à direita. Teclado: digitar busca, ↑↓ navegam,
@@ -205,7 +204,7 @@ PopupOverlay {
                     WText {
                         anchors.verticalCenter: parent.verticalCenter
                         text: root.allPrograms ? "◀" : "▶"
-                        font.pixelSize: 9
+                        font.pixelSize: Config.fontGlyph
                         color: "#2c628b"
                     }
                     WText {
@@ -237,7 +236,7 @@ PopupOverlay {
                 anchors.rightMargin: 6
                 anchors.verticalCenter: parent.verticalCenter
                 font.family: Theme.font
-                font.pixelSize: Config.fontSize
+                font.pixelSize: Config.fontBody
                 color: Theme.text
                 selectionColor: "#3399ff"
                 clip: true
@@ -399,7 +398,7 @@ PopupOverlay {
                     GlassText {
                         anchors.centerIn: parent
                         text: "▶"
-                        font.pixelSize: 8
+                        font.pixelSize: Config.fontGlyph
                     }
                 }
             }

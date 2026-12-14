@@ -20,13 +20,13 @@ GlassButton {
         GlassText {
             id: timeText
             anchors.horizontalCenter: parent.horizontalCenter
-            font.pixelSize: Config.fontSize + 2
+            font.pixelSize: Config.fontLarge
             text: Qt.formatDateTime(clock.date, "HH:mm")
         }
         GlassText {
             id: dateText
             anchors.horizontalCenter: parent.horizontalCenter
-            font.pixelSize: Config.fontSize + 2
+            font.pixelSize: Config.fontLarge
             text: Qt.formatDateTime(clock.date, "dd/MM/yyyy")
         }
     }

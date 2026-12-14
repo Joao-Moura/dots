@@ -89,7 +89,7 @@ PopupOverlay {
                     height: 24
                     hoverEnabled: true
                     onClicked: root.shiftMonth(-1)
-                    WText { anchors.centerIn: parent; text: "◀"; font.pixelSize: 9; color: prevBtn.containsMouse ? Theme.link : Theme.textDim }
+                    WText { anchors.centerIn: parent; text: "◀"; font.pixelSize: Config.fontGlyph; color: prevBtn.containsMouse ? Theme.link : Theme.textDim }
                 }
                 WText {
                     anchors.centerIn: parent
@@ -103,7 +103,7 @@ PopupOverlay {
                     height: 24
                     hoverEnabled: true
                     onClicked: root.shiftMonth(1)
-                    WText { anchors.centerIn: parent; text: "▶"; font.pixelSize: 9; color: nextBtn.containsMouse ? Theme.link : Theme.textDim }
+                    WText { anchors.centerIn: parent; text: "▶"; font.pixelSize: Config.fontGlyph; color: nextBtn.containsMouse ? Theme.link : Theme.textDim }
                 }
             }
 

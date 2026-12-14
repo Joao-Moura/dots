@@ -154,7 +154,7 @@ Item {
                 anchors.centerIn: parent
                 visible: col.muted
                 text: "✓"
-                font.pixelSize: 11
+                font.pixelSize: Config.fontSmall
                 color: "#1e3287"
             }
             MouseArea {

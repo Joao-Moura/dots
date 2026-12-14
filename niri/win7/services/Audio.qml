@@ -11,16 +11,6 @@ Singleton {
     readonly property real volume: ready ? sink.audio.volume : 0
     readonly property bool muted: ready ? sink.audio.muted : false
 
-    readonly property string iconName: {
-        if (!ready || muted || volume <= 0.001)
-            return "audio-volume-muted";
-        if (volume < 0.34)
-            return "audio-volume-low";
-        if (volume < 0.67)
-            return "audio-volume-medium";
-        return "audio-volume-high";
-    }
-
     // ── Ícones locais (win7/icons/*.png) ─────────────────────
     // PNGs soltos não são achados por nome no tema XDG, então são
     // referenciados por caminho a partir da pasta do config.
@@ -82,12 +72,6 @@ Singleton {
             return "";
         const p = n.properties || ({});
         return p["application.name"] || p["media.name"] || n.description || n.nickname || n.name || "Aplicativo";
-    }
-
-    // Nome de ícone do tema, se o app informar (pode vir vazio).
-    function nodeIcon(n) {
-        const p = (n && n.properties) || ({});
-        return p["application.icon-name"] || p["media.icon-name"] || "";
     }
 
     // Controle genérico por nó (serve para o sink padrão e para streams).

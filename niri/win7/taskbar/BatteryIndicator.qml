@@ -47,6 +47,6 @@ Item {
         visible: root.charging
         anchors.centerIn: body
         text: "⚡"
-        font.pixelSize: 10
+        font.pixelSize: Config.fontCaption
     }
 }
