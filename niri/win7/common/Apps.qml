@@ -19,15 +19,57 @@ Singleton {
         return list;
     }
 
+    // Procura o .desktop pelo StartupWMClass (que costuma ser igual ao
+    // app_id da janela / nome do stream de áudio, mas difere do id do
+    // arquivo — ex.: PWAs do Chrome, zen.desktop com Icon=zen-browser).
+    function entryByStartupClass(cls) {
+        if (!cls)
+            return null;
+        const c = String(cls).toLowerCase();
+        const vals = DesktopEntries.applications.values;
+        for (let i = 0; i < vals.length; i++) {
+            const e = vals[i];
+            if (e && e.startupClass && String(e.startupClass).toLowerCase() === c)
+                return e;
+        }
+        return null;
+    }
+
     function entryFor(id) {
         if (!id)
             return null;
         let e = DesktopEntries.byId(id);
         if (!e)
-            e = DesktopEntries.byId(id.toLowerCase());
+            e = DesktopEntries.byId(String(id).toLowerCase());
+        if (!e)
+            e = entryByStartupClass(id);
         if (!e && typeof DesktopEntries.heuristicLookup === "function")
             e = DesktopEntries.heuristicLookup(id);
         return e || null;
+    }
+
+    // Melhor .desktop a partir de várias "dicas" (app_id, nome do app,
+    // binário, node.name…), expandindo cada uma em candidatos. É o mesmo
+    // caminho usado pela barra e pelo mixer, para os ícones baterem com
+    // o menu.
+    function entryFromHints(hints) {
+        for (let i = 0; i < hints.length; i++) {
+            const h = hints[i];
+            if (!h)
+                continue;
+            const base = String(h).toLowerCase().trim();
+            // "zen-bin" → "zen"; "google chrome" → "google" / "google-chrome"
+            const cands = [base,
+                           base.replace(/[-_. ]?bin$/, ""),
+                           base.split(/\s+/)[0],
+                           base.replace(/\s+/g, "-")];
+            for (let j = 0; j < cands.length; j++) {
+                const e = entryFor(cands[j]);
+                if (e)
+                    return e;
+            }
+        }
+        return null;
     }
 
     function iconPath(name, fallback) {
@@ -56,23 +98,15 @@ Singleton {
     function iconForStream(props) {
         if (!props)
             return "";
+        // Primeiro a DesktopEntry (autoritativo, igual ao menu e à barra);
+        // só se nada casar é que usamos o ícone declarado pelo stream.
+        const e = entryFromHints([props["application.id"], props["application.name"],
+                                  props["application.process.binary"], props["node.name"]]);
+        if (e && e.icon)
+            return iconForEntry(e);
         const explicit = props["application.icon-name"] || props["media.icon-name"];
         if (explicit)
             return iconPath(explicit);
-        const hints = [props["application.id"], props["application.name"],
-                       props["application.process.binary"], props["node.name"]];
-        for (let i = 0; i < hints.length; i++) {
-            if (!hints[i])
-                continue;
-            const base = String(hints[i]).toLowerCase().trim();
-            // "zen-bin" → "zen"; "google chrome" → "google"
-            const cands = [base, base.replace(/[-_. ]?bin$/, ""), base.split(/\s+/)[0]];
-            for (let j = 0; j < cands.length; j++) {
-                const e = entryFor(cands[j]);
-                if (e && e.icon)
-                    return iconForEntry(e);
-            }
-        }
         return "";
     }
 

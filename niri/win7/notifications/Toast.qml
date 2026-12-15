@@ -30,10 +30,17 @@ LightPanel {
         return null;
     }
 
+    // Todo balão expira sozinho (inclusive os marcados como "críticos" —
+    // ex.: notificações de screenshot). Hover pausa a contagem.
     Timer {
-        running: !!root.notification && !root.critical && !hover.containsMouse
-        interval: (root.notification && root.notification.expireTimeout > 0)
-                  ? root.notification.expireTimeout * 1000 : Config.notificationTimeout
+        running: !!root.notification && !hover.containsMouse
+        interval: {
+            const t = root.notification ? root.notification.expireTimeout : -1;
+            if (t > 0)
+                return Math.min(t * 1000, 30000);   // honra o pedido do app, limitado a 30s
+            // -1/0 (padrão/"nunca"): usa o tempo do shell; crítico dura o dobro.
+            return root.critical ? Config.notificationTimeout * 2 : Config.notificationTimeout;
+        }
         onTriggered: root.notification.expire()
     }
 

@@ -52,4 +52,12 @@ ShellRoot {
             Niri.toggleDesktop();
         }
     }
+
+    // qs -c win7 ipc call keyboard toggle  (usado pelo atalho Mod+Alt+J)
+    IpcHandler {
+        target: "keyboard"
+        function toggle(): void {
+            Keyboard.toggle();
+        }
+    }
 }

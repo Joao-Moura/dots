@@ -66,6 +66,20 @@ Singleton {
         return out;
     }
 
+    // Há algum app REALMENTE emitindo áudio? Um stream de saída só
+    // existe no PipeWire quando o app produz som; se estiver mudo ou
+    // com volume 0, não conta. Serve para distinguir reprodução real
+    // de players que marcam "Playing" sem áudio (ex.: YouTube mudo).
+    readonly property bool anyAudible: {
+        const s = root.streams;
+        for (let i = 0; i < s.length; i++) {
+            const n = s[i];
+            if (n && n.audio && !n.audio.muted && n.audio.volume > 0)
+                return true;
+        }
+        return false;
+    }
+
     // Nome amigável do app para rotular a coluna do mixer.
     function nodeLabel(n) {
         if (!n)

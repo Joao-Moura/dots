@@ -70,6 +70,16 @@ Scope {
                     Layout.rightMargin: 2
                 }
 
+                KeyboardIndicator {
+                    Layout.fillHeight: true
+                }
+
+                MediaIndicator {
+                    id: mediaButton
+                    Layout.fillHeight: true
+                    onPopupRequested: mediaPopup.openAt(mediaButton)
+                }
+
                 VolumeIndicator {
                     id: volumeButton
                     Layout.fillHeight: true
@@ -95,6 +105,11 @@ Scope {
 
     JumpList {
         id: jumpList
+        screen: bar.screen
+    }
+
+    MediaPopup {
+        id: mediaPopup
         screen: bar.screen
     }
 
