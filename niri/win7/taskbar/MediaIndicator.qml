@@ -11,12 +11,7 @@ GlassButton {
     signal popupRequested()
 
     // Logo local (win7/icons/wmp-logo.png), referenciada pela pasta do config.
-    readonly property string logoSource: {
-        let d = Quickshell.shellDir;
-        if (!d.startsWith("file://"))
-            d = "file://" + d;
-        return d + "/icons/wmp-logo.png";
-    }
+    readonly property string logoSource: Config.iconDir + "wmp-logo.png"
 
     // Ícone sempre visível na barra (clique abre o controle mesmo sem
     // nada tocando). A detecção de reprodução real fica para o popup.

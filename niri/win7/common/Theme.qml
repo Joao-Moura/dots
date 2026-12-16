@@ -16,7 +16,12 @@ Singleton {
     readonly property color textOnGlass: "#ffffff"
     readonly property color textShadow: Qt.rgba(0, 0, 0, 0.65)
 
-    // Painéis claros (calendário, volume, listas)
+    // Superfície clara padrão dos popups (música, mixer, calendário, menus) =
+    // a "parte branca" do menu Iniciar. Centraliza para padronizar o visual.
+    readonly property color menuBg: "#ffffff"
+    readonly property color menuBorder: Qt.rgba(0, 0, 0, 0.45)
+
+    // Painéis claros — gradiente Aero (hoje só nas notificações/Toast)
     readonly property color lightTop: "#fdfeff"
     readonly property color lightBottom: "#e3ebf6"
     readonly property color lightBorder: "#8696ae"
@@ -31,4 +36,19 @@ Singleton {
     readonly property color selTop: "#eaf3fd"
     readonly property color selBottom: "#cbe2f9"
     readonly property color selBorder: "#7da2ce"
+
+    // Acentos
+    readonly property color focusBorder: "#3d7bad"   // foco de campo / "hoje" no calendário
+    readonly property color closeHover: "#c7504d"    // fundo do "x" ao passar o mouse
+    readonly property color groupBoxLine: "#a9b4c4"  // borda das molduras do mixer
+
+    // Slider "Aero" (volume, barra de tempo)
+    readonly property color sliderTrack: "#d5dce6"
+    readonly property color sliderTrackBorder: "#8796ad"
+    readonly property color sliderFill: "#3c7fd1"
+    readonly property color sliderFillMuted: "#9aa5b5"
+    readonly property color sliderTick: "#9aa7bb"
+    readonly property color sliderHandleTop: "#ffffff"
+    readonly property color sliderHandleBottom: "#cfdcec"
+    readonly property color sliderHandleBorder: "#6f86a6"
 }

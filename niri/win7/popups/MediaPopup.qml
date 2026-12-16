@@ -27,19 +27,11 @@ PopupOverlay {
     }
 
     function openAt(item) {
-        const p = item.mapToItem(null, 0, 0);
-        popupX = p.x + item.width / 2 - popupWidth / 2;
-        visible = true;
+        openUnder(item);
     }
 
-    // Fecha sozinho se deixar de haver reprodução real enquanto aberto.
-    Connections {
-        target: MediaPlayer
-        function onPresentChanged() {
-            if (!MediaPlayer.present)
-                root.visible = false;
-        }
-    }
+    // Sem auto-fechamento: o popup permanece aberto até ser dispensado
+    // (clique fora ou Esc). Assim trocar de faixa não fecha o mini-player.
 
     // ── Botão de controle glossy (estilo WMP/Aero) ───────────
     // Laterais em pílula prata-azul; central (primary) em círculo azul.
@@ -216,13 +208,14 @@ PopupOverlay {
             y: 14
             spacing: 2
 
-            WText {
+            MarqueeText {
                 width: parent.width
+                // Só anima com o popup aberto; ao fechar, para e reseta.
+                active: root.visible
                 text: MediaPlayer.title || "Nada tocando"
-                font.pixelSize: Config.fontLarge
-                font.bold: true
+                pixelSize: Config.fontLarge
+                bold: true
                 color: Theme.headerText
-                elide: Text.ElideRight
             }
             WText {
                 width: parent.width
@@ -268,7 +261,7 @@ PopupOverlay {
                 color: Theme.textDim
             }
 
-            Item {
+            AeroSlider {
                 id: bar
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.left: tCur.right
@@ -276,51 +269,11 @@ PopupOverlay {
                 anchors.right: tTot.left
                 anchors.rightMargin: 7
                 height: parent.height
-
-                Rectangle {
-                    id: track
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width
-                    height: 5
-                    radius: 2
-                    color: "#d5dce6"
-                    border.color: "#8796ad"
-                }
-                Rectangle {
-                    anchors.verticalCenter: track.verticalCenter
-                    anchors.left: track.left
-                    width: track.width * root.frac
-                    height: 5
-                    radius: 2
-                    color: "#3c7fd1"
-                }
-                Rectangle {
-                    id: knob
-                    width: 9
-                    height: 13
-                    radius: 2
-                    anchors.verticalCenter: track.verticalCenter
-                    x: Math.max(0, Math.min(bar.width - width, root.frac * bar.width - width / 2))
-                    border.color: "#6f86a6"
-                    visible: MediaPlayer.canSeek
-                    gradient: Gradient {
-                        GradientStop { position: 0.0; color: "#ffffff" }
-                        GradientStop { position: 1.0; color: "#cfdcec" }
-                    }
-                }
-
-                MouseArea {
-                    anchors.fill: parent
-                    anchors.topMargin: -4
-                    anchors.bottomMargin: -4
-                    enabled: MediaPlayer.canSeek
-                    cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-                    function seekFrom(x) {
-                        MediaPlayer.seekFraction(Math.max(0, Math.min(1, x / width)));
-                    }
-                    onPressed: mouse => seekFrom(mouse.x)
-                    onPositionChanged: mouse => { if (pressed) seekFrom(mouse.x); }
-                }
+                value: root.frac
+                handleVisible: MediaPlayer.canSeek
+                enabled: MediaPlayer.canSeek
+                hitMargin: 4
+                onMoved: v => MediaPlayer.seekFraction(v)
             }
         }
 

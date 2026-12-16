@@ -8,6 +8,8 @@ MouseArea {
     property string iconSource: ""
     property bool bold: false
     property bool closable: false
+    property int inset: 0              // recuo extra do texto (ex.: gutter do menu)
+    property real hoverTintAlpha: 1.0  // <1 deixa o fundo do realce translúcido (ex.: gutter)
     signal triggered()
     signal closeRequested()
 
@@ -15,16 +17,10 @@ MouseArea {
     hoverEnabled: true
     onClicked: root.triggered()
 
-    Rectangle {
+    SelectionHighlight {
         anchors.fill: parent
-        radius: 3
-        visible: root.containsMouse
-        border.width: 1
-        border.color: Theme.selBorder
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: Theme.selTop }
-            GradientStop { position: 1.0; color: Theme.selBottom }
-        }
+        active: root.containsMouse
+        tintAlpha: root.hoverTintAlpha
     }
 
     IconImage {
@@ -38,7 +34,7 @@ MouseArea {
 
     WText {
         anchors.left: icon.visible ? icon.right : parent.left
-        anchors.leftMargin: icon.visible ? 8 : 10
+        anchors.leftMargin: (icon.visible ? 8 : 10) + root.inset
         anchors.right: closeBtn.visible ? closeBtn.left : parent.right
         anchors.rightMargin: 6
         anchors.verticalCenter: parent.verticalCenter
@@ -61,7 +57,7 @@ MouseArea {
         Rectangle {
             anchors.fill: parent
             radius: 3
-            color: closeBtn.containsMouse ? "#c7504d" : "transparent"
+            color: closeBtn.containsMouse ? Theme.closeHover : "transparent"
         }
         CloseGlyph {
             anchors.centerIn: parent

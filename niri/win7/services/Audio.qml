@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Services.Pipewire
+import qs.common
 
 Singleton {
     id: root
@@ -14,12 +15,7 @@ Singleton {
     // ── Ícones locais (win7/icons/*.png) ─────────────────────
     // PNGs soltos não são achados por nome no tema XDG, então são
     // referenciados por caminho a partir da pasta do config.
-    readonly property string iconDir: {
-        let d = Quickshell.shellDir;
-        if (!d.startsWith("file://"))
-            d = "file://" + d;
-        return d + "/icons/";
-    }
+    readonly property string iconDir: Config.iconDir
 
     // Os PNGs têm margem transparente assimétrica (desenho em 16x16
     // dentro de um quadro 20x20, começando em 3,2). Este recorte tira
@@ -40,6 +36,9 @@ Singleton {
     // Conveniência para o sink padrão (ícone da barra de tarefas).
     readonly property string iconSource: volumeIcon(volume, ready ? muted : true)
 
+    // Ícone do alto-falante padrão (coluna "Dispositivo" do mixer).
+    readonly property string speakerIcon: iconDir + "speaker.ico"
+
     function setVolume(v) {
         if (!ready)
             return;
@@ -50,6 +49,24 @@ Singleton {
     function toggleMute() {
         if (ready)
             sink.audio.muted = !sink.audio.muted;
+    }
+
+    // ── Saídas disponíveis (dispositivos físicos) p/ o dropdown ──
+    readonly property var sinks: {
+        const out = [];
+        const nodes = Pipewire.nodes ? Pipewire.nodes.values : [];
+        for (let i = 0; i < nodes.length; i++) {
+            const n = nodes[i];
+            if (n && !n.isStream && n.audio
+                && (n.type & PwNodeType.AudioSink) === PwNodeType.AudioSink)
+                out.push(n);
+        }
+        return out;
+    }
+
+    function setDefaultSink(n) {
+        if (n)
+            Pipewire.preferredDefaultAudioSink = n;
     }
 
     // ── Streams por aplicação (zen, spotify, …) ──────────────
@@ -101,14 +118,9 @@ Singleton {
             n.audio.muted = !n.audio.muted;
     }
 
-    // Rastreia o sink padrão + todos os streams, para os volumes
-    // atualizarem reativamente na UI.
+    // Rastreia os streams + todas as saídas (inclui o sink padrão), para
+    // volumes e rótulos atualizarem reativamente na UI (e no dropdown).
     PwObjectTracker {
-        objects: {
-            const arr = root.streams.slice();
-            if (root.sink)
-                arr.push(root.sink);
-            return arr;
-        }
+        objects: root.streams.concat(root.sinks)
     }
 }

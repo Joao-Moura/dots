@@ -26,9 +26,7 @@ PopupOverlay {
 
     function openAt(item) {
         goToday();
-        const p = item.mapToItem(null, 0, 0);
-        popupX = p.x + item.width - popupWidth;
-        visible = true;
+        openRightAlignedTo(item);
     }
 
     function shiftMonth(delta) {
@@ -72,10 +70,8 @@ PopupOverlay {
                 }
             }
 
-            Rectangle {
+            Separator {
                 width: parent.width
-                height: 1
-                color: Theme.separator
             }
 
             // Navegação de mês
@@ -136,9 +132,16 @@ PopupOverlay {
                         width: 232 / 7
                         height: 26
                         radius: 2
-                        color: cellArea.containsMouse ? Theme.selBottom : "transparent"
+                        color: "transparent"
                         border.width: isToday ? 1 : 0
-                        border.color: "#3d7bad"
+                        border.color: Theme.focusBorder
+
+                        // Mesmo realce Aero dos menus (borda + gradiente).
+                        SelectionHighlight {
+                            anchors.fill: parent
+                            radius: 2
+                            active: cellArea.containsMouse
+                        }
 
                         WText {
                             anchors.centerIn: parent

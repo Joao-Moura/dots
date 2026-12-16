@@ -103,9 +103,9 @@ PopupOverlay {
             width: 262
             height: parent.height - 8 - 46
             radius: 4
-            color: "white"
+            color: Theme.menuBg
             border.width: 1
-            border.color: Qt.rgba(0, 0, 0, 0.45)
+            border.color: Theme.menuBorder
             clip: true
 
             ListView {
@@ -161,7 +161,7 @@ PopupOverlay {
             }
 
             // Rodapé: Todos os Programas / Voltar
-            Rectangle {
+            Separator {
                 visible: root.mode !== "search"
                 anchors.left: parent.left
                 anchors.right: parent.right
@@ -169,8 +169,6 @@ PopupOverlay {
                 anchors.leftMargin: 10
                 anchors.rightMargin: 10
                 anchors.bottomMargin: 3
-                height: 1
-                color: Theme.separator
             }
 
             MouseArea {
@@ -187,15 +185,9 @@ PopupOverlay {
                     root.selected = 0;
                 }
 
-                Rectangle {
+                SelectionHighlight {
                     anchors.fill: parent
-                    radius: 3
-                    visible: allBtn.containsMouse
-                    border.color: Theme.selBorder
-                    gradient: Gradient {
-                        GradientStop { position: 0.0; color: Theme.selTop }
-                        GradientStop { position: 1.0; color: Theme.selBottom }
-                    }
+                    active: allBtn.containsMouse
                 }
                 Row {
                     x: 12
@@ -226,7 +218,7 @@ PopupOverlay {
             radius: 3
             color: "white"
             border.width: 1
-            border.color: searchInput.activeFocus ? "#3d7bad" : "#8696ae"
+            border.color: searchInput.activeFocus ? Theme.focusBorder : Theme.lightBorder
 
             TextInput {
                 id: searchInput
@@ -309,7 +301,7 @@ PopupOverlay {
                     id: face
                     anchors.fill: parent
                     anchors.margins: 6
-                    source: "file://" + Config.avatarPath
+                    source: Config.logoSource
                     sourceSize: Qt.size(108, 108)
                     fillMode: Image.PreserveAspectCrop
                     asynchronous: true
@@ -348,15 +340,11 @@ PopupOverlay {
                     }
                 }
 
-                Item {
+                Separator {
                     width: links.width
-                    height: 11
-                    Rectangle {
-                        anchors.centerIn: parent
-                        width: parent.width - 16
-                        height: 1
-                        color: Qt.rgba(1, 1, 1, 0.25)
-                    }
+                    padding: 5
+                    inset: 8
+                    color: Qt.rgba(1, 1, 1, 0.25)   // sobre o vidro escuro
                 }
 
                 PlaceRow {
@@ -413,6 +401,25 @@ PopupOverlay {
             width: 170
             height: powerCol.implicitHeight + 8
 
+            // Faixa (gutter) azul-clara à esquerda, como no menu do Win7.
+            Rectangle {
+                id: gutter
+                x: 1
+                y: 1
+                width: 24
+                height: parent.height - 2
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: "#edf3fb" }
+                    GradientStop { position: 1.0; color: "#dbe6f4" }
+                }
+                // divisória sutil à direita do gutter
+                Separator {
+                    vertical: true
+                    anchors.right: parent.right
+                    height: parent.height
+                }
+            }
+
             Column {
                 id: powerCol
                 x: 4
@@ -421,26 +428,44 @@ PopupOverlay {
 
                 MenuRow {
                     width: powerCol.width
+                    inset: 18                 // recua o texto p/ depois do gutter
+                    hoverTintAlpha: 0.4    // realce não tampa o gutter
                     text: "Fazer logoff"
-                    iconSource: Apps.iconPath("system-log-out")
                     onTriggered: root.run(Config.logoutCommand)
                 }
                 MenuRow {
                     width: powerCol.width
+                    inset: 18
+                    hoverTintAlpha: 0.4
                     text: "Bloquear"
-                    iconSource: Apps.iconPath("system-lock-screen")
                     onTriggered: root.run(Config.lockCommand)
                 }
+
+                // Separador: sessão (logoff/bloquear) × energia, como no Win7
+                Separator {
+                    width: powerCol.width
+                    padding: 3
+                }
+
                 MenuRow {
                     width: powerCol.width
+                    inset: 18
+                    hoverTintAlpha: 0.4
                     text: "Reiniciar"
-                    iconSource: Apps.iconPath("system-reboot")
                     onTriggered: root.run(Config.rebootCommand)
                 }
+
+                // Separador: reiniciar × suspender
+                Separator {
+                    width: powerCol.width
+                    padding: 3
+                }
+
                 MenuRow {
                     width: powerCol.width
+                    inset: 18
+                    hoverTintAlpha: 0.4
                     text: "Suspender"
-                    iconSource: Apps.iconPath("system-suspend")
                     onTriggered: root.run(Config.suspendCommand)
                 }
             }

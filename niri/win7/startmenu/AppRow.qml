@@ -15,17 +15,10 @@ MouseArea {
     hoverEnabled: true
     onClicked: root.activated()
 
-    Rectangle {
+    SelectionHighlight {
         anchors.fill: parent
         anchors.margins: 1
-        radius: 3
-        visible: root.highlighted
-        border.width: 1
-        border.color: Theme.selBorder
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: Theme.selTop }
-            GradientStop { position: 1.0; color: Theme.selBottom }
-        }
+        active: root.highlighted
     }
 
     IconImage {

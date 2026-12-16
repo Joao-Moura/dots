@@ -2,7 +2,7 @@ import QtQuick
 import Quickshell.Widgets
 import qs.common
 
-// Orbe do botão Iniciar (ícone vem do tema: "start-here").
+// Orbe do botão Iniciar com logo personalizado (Config.logoSource).
 MouseArea {
     id: root
     property bool open: false
@@ -36,10 +36,20 @@ MouseArea {
             GradientStop { position: 1.0; color: root.lit ? "#5fc4ff" : "#2c6fb5" }
         }
 
-        IconImage {
-            anchors.centerIn: parent
-            implicitSize: Math.round(parent.width * 0.58)
-            source: Apps.iconPath(Config.startIcon, "start-here")
+        // Logo preenchendo o orbe, recortado em círculo.
+        ClippingRectangle {
+            anchors.fill: parent
+            anchors.margins: 1
+            radius: width / 2
+            color: "transparent"
+
+            Image {
+                anchors.fill: parent
+                source: Config.logoSource
+                fillMode: Image.PreserveAspectCrop
+                smooth: true
+                mipmap: true
+            }
         }
 
         // Reflexo de vidro na metade de cima

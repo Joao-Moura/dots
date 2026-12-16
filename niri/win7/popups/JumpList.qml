@@ -23,9 +23,7 @@ PopupOverlay {
     function openFor(g, button, ctx) {
         group = g;
         contextMenu = ctx;
-        const p = button.mapToItem(null, 0, 0);
-        popupX = p.x + button.width / 2 - popupWidth / 2;
-        visible = true;
+        openUnder(button);
     }
 
     function closeAll() {
@@ -76,17 +74,11 @@ PopupOverlay {
                 }
             }
 
-            Rectangle {
+            Separator {
                 visible: root.windows.length > 0 && root.contextMenu
                 width: col.width
-                height: 9
-                color: "transparent"
-                Rectangle {
-                    anchors.centerIn: parent
-                    width: parent.width - 8
-                    height: 1
-                    color: Theme.separator
-                }
+                padding: 4
+                inset: 4
             }
 
             MenuRow {

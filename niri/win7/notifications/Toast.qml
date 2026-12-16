@@ -21,6 +21,11 @@ LightPanel {
     implicitHeight: Math.max(60, content.implicitHeight + 20)
     radius: 6
     border.color: critical ? "#c0504d" : Theme.lightBorder
+    // Notificações mantêm o gradiente Aero claro (o painel branco é só p/ popups).
+    gradient: Gradient {
+        GradientStop { position: 0.0; color: Theme.lightTop }
+        GradientStop { position: 1.0; color: Theme.lightBottom }
+    }
 
     function defaultAction() {
         const acts = notification ? notification.actions : [];
@@ -150,7 +155,7 @@ LightPanel {
         Rectangle {
             anchors.fill: parent
             radius: 3
-            color: closeBtn.containsMouse ? "#c7504d" : "transparent"
+            color: closeBtn.containsMouse ? Theme.closeHover : "transparent"
         }
         CloseGlyph {
             anchors.centerIn: parent

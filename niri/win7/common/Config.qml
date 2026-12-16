@@ -39,8 +39,19 @@ Singleton {
     readonly property int fontLarge:   fontSize + 2   // 14 — relógio
     readonly property int fontTitle:   fontSize + 3   // 15 — títulos (notificações)
     readonly property string locale: "pt_BR"      // datas do relógio/calendário
-    readonly property string startIcon: "start-here"   // ícone do botão Iniciar (tema de ícones)
-    readonly property string avatarPath: home + "/.face"
+
+    // Pasta de ícones locais (win7/icons/), como URL file://. Centraliza o
+    // prefixo usado pelo logo, pelos PNGs de volume e pela logo do WMP.
+    readonly property string iconDir: {
+        let d = Quickshell.shellDir;
+        if (!d.startsWith("file://"))
+            d = "file://" + d;
+        return d + "/icons/";
+    }
+
+    // Logo personalizado — usado no botão Iniciar E na foto do usuário.
+    // Arquivo em win7/icons/logo.jpg (relativo à pasta do config).
+    readonly property string logoSource: iconDir + "logo.jpg"
 
     // Wallpaper: false se você usa swaybg/swww/etc.
     readonly property bool enableWallpaper: true
