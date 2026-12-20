@@ -1,4 +1,7 @@
 import QtQuick
+import QtQuick.Effects
+import QtQuick.Shapes
+import Qt5Compat.GraphicalEffects
 import qs.common
 import qs.services
 
@@ -8,8 +11,8 @@ import qs.services
 PopupOverlay {
     id: root
 
-    readonly property int panelW: 292
-    readonly property int panelH: 152
+    readonly property int panelW: 304
+    readonly property int panelH: 344
 
     popupWidth: Math.round(panelW * Config.scale)
     popupHeight: Math.round(panelH * Config.scale)
@@ -33,131 +36,102 @@ PopupOverlay {
     // Sem auto-fechamento: o popup permanece aberto até ser dispensado
     // (clique fora ou Esc). Assim trocar de faixa não fecha o mini-player.
 
-    // ── Botão de controle glossy (estilo WMP/Aero) ───────────
-    // Laterais em pílula prata-azul; central (primary) em círculo azul.
-    // Glifos (▶ ⏸ ⏮ ⏭) desenhados em Canvas (nítidos, sem fonte de símbolos).
-    component CtrlButton: Item {
-        id: btn
-        property string kind: "play"    // prev | next | play | pause
-        property bool primary: false
+    // ── Botão lateral (anterior / próximo) ───────────────────
+    // Menor que o central, fundo transparente, borda #6c6d71 e um lado CÔNCAVO
+    // que abraça o botão central.
+    component SideButton: Item {
+        id: sbtn
+        property string kind: "next"    // prev | next
         property bool active: true
         signal activated()
 
-        readonly property real dia: 42
-        implicitWidth: primary ? dia : 48
-        implicitHeight: primary ? dia : 28
+        width: 43
+        height: 24
         opacity: active ? 1 : 0.4
 
-        // Anel/borda escura: círculo/pílula PREENCHIDO (AA limpo, sem o
-        // "cap" serrilhado que a propriedade border gera no topo/base).
-        Rectangle {
-            id: ring
-            anchors.fill: parent
-            radius: btn.primary ? width / 2 : height / 2
-            antialiasing: true
-            color: !btn.active ? "#9aacc4"
-                : (area.containsMouse ? (btn.primary ? "#1f4a86" : "#3f6aa0")
-                   : (btn.primary ? "#1f4a86" : "#5e7aa3"))
+        readonly property real cornerR: 10
+        readonly property real concaveD: 3    // profundidade do lado côncavo
+        readonly property real strokeW: 1.3   // espessura da borda
+
+        // Espelha a coordenada X para o "next" (lado côncavo na esquerda) sem
+        // usar transform de escala negativa — evita assimetria de render.
+        function mx(x) { return kind === "next" ? width - x : x; }
+        // Cor de fundo (hover/press), compartilhada entre as formas.
+        readonly property color bgFill: sbArea.pressed ? Qt.rgba(1, 1, 1, 0.20)
+            : (sbArea.containsMouse ? Qt.rgba(1, 1, 1, 0.13) : "transparent")
+
+        // Sombra externa do botão (segue o contorno + glifo).
+        // autoPaddingEnabled expande a área de desenho para não cortar.
+        // layer.samples → MSAA no FBO do layer, evita o serrilhado da Shape.
+        layer.enabled: true
+        layer.samples: 8
+        layer.smooth: true
+        layer.effect: MultiEffect {
+            shadowEnabled: true
+            shadowColor: Qt.rgba(0, 0, 0, 0.6)
+            shadowBlur: 0.45
+            shadowHorizontalOffset: 0
+            shadowVerticalOffset: 2
+            autoPaddingEnabled: true
         }
 
-        // Face com gradiente, 1px menor que o anel.
+        // Outros kinds (fallback): retângulo arredondado.
         Rectangle {
-            id: face
-            anchors.centerIn: parent
-            width: parent.width - 2
-            height: parent.height - 2
-            radius: btn.primary ? width / 2 : height / 2
+            visible: sbtn.kind !== "prev" && sbtn.kind !== "next"
+            anchors.fill: parent
+            radius: sbtn.cornerR
             antialiasing: true
-            gradient: Gradient {
-                GradientStop { position: 0.00; color: btn.primary ? "#a6d0f7" : "#f6fbff" }
-                GradientStop { position: 0.47; color: btn.primary ? "#5fa0e6" : "#dcebfa" }
-                GradientStop { position: 0.50; color: btn.primary ? "#3f86d8" : "#c3ddf4" }
-                GradientStop { position: 1.00; color: btn.primary ? "#2f73c6" : "#dcecfb" }
-            }
+            color: sbtn.bgFill
+            border.width: sbtn.strokeW
+            border.color: Theme.mediaCtrlBorder
+        }
 
-            // Brilho superior (meniscus Aero), contido dentro da face.
-            Rectangle {
-                anchors.top: parent.top
-                anchors.topMargin: btn.primary ? 4 : 2
-                anchors.horizontalCenter: parent.horizontalCenter
-                width: btn.primary ? parent.width * 0.6 : parent.width - 4
-                height: parent.height * (btn.primary ? 0.40 : 0.44)
-                radius: height / 2
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, btn.primary ? 0.55 : 0.75) }
-                    GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.0) }
-                }
-            }
-
-            // Realce ao passar o mouse / escurece ao pressionar.
-            Rectangle {
-                anchors.fill: parent
-                radius: parent.radius
-                antialiasing: true
-                color: area.pressed ? Qt.rgba(0, 0, 0, 0.16)
-                    : (area.containsMouse ? Qt.rgba(1, 1, 1, 0.22) : "transparent")
+        // Forma com um lado CÔNCAVO que abraça o botão central:
+        //  • prev: lado direito côncavo;
+        //  • next: espelhado (lado esquerdo côncavo).
+        Shape {
+            visible: sbtn.kind === "prev" || sbtn.kind === "next"
+            anchors.fill: parent
+            antialiasing: true
+            preferredRendererType: Shape.CurveRenderer
+            ShapePath {
+                strokeColor: Theme.mediaCtrlBorder
+                strokeWidth: sbtn.strokeW
+                fillColor: sbtn.bgFill
+                joinStyle: ShapePath.RoundJoin
+                capStyle: ShapePath.RoundCap
+                startX: sbtn.mx(sbtn.cornerR)
+                startY: 0
+                // topo
+                PathLine { x: sbtn.mx(sbtn.width); y: 0 }
+                // lado interno CÔNCAVO (bojo para longe do centro)
+                PathQuad { controlX: sbtn.mx(sbtn.width - 2 * sbtn.concaveD); controlY: sbtn.height / 2; x: sbtn.mx(sbtn.width); y: sbtn.height }
+                // base
+                PathLine { x: sbtn.mx(sbtn.cornerR); y: sbtn.height }
+                // canto inferior externo
+                PathQuad { controlX: sbtn.mx(0); controlY: sbtn.height; x: sbtn.mx(0); y: sbtn.height - sbtn.cornerR }
+                // lado externo
+                PathLine { x: sbtn.mx(0); y: sbtn.cornerR }
+                // canto superior externo
+                PathQuad { controlX: sbtn.mx(0); controlY: 0; x: sbtn.mx(sbtn.cornerR); y: 0 }
             }
         }
 
-        Canvas {
-            id: glyph
+        Glyph {
             anchors.fill: parent
-            readonly property color col: btn.primary ? "#ffffff" : "#214f8c"
-            onColChanged: requestPaint()
-            onWidthChanged: requestPaint()
-            onHeightChanged: requestPaint()
-            Component.onCompleted: requestPaint()
-            Connections {
-                target: btn
-                function onKindChanged() { glyph.requestPaint(); }
-            }
-            onPaint: {
-                const ctx = getContext("2d");
-                ctx.reset();
-                ctx.fillStyle = col;
-                const cx = width / 2;
-                const cy = height / 2;
-                const s = Math.min(width, height);
-                const t = s * 0.20;       // meia-altura dos triângulos
-                const tw = t * 1.05;      // largura de um triângulo
-                const bw = s * 0.075;     // largura das barras
-
-                function tri(ax, ay, bx, by, px, py) {
-                    ctx.beginPath();
-                    ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.lineTo(px, py);
-                    ctx.closePath(); ctx.fill();
-                }
-
-                if (btn.kind === "pause") {
-                    const bh = t * 2.0;
-                    const gap = bw * 0.8;
-                    ctx.fillRect(cx - gap - bw, cy - bh / 2, bw, bh);
-                    ctx.fillRect(cx + gap, cy - bh / 2, bw, bh);
-                } else if (btn.kind === "play") {
-                    tri(cx - tw * 0.65, cy - t, cx - tw * 0.65, cy + t, cx + tw * 0.95, cy);
-                } else if (btn.kind === "next") {
-                    const gw = tw * 1.9 + bw * 1.4;
-                    const x0 = cx - gw / 2;
-                    tri(x0, cy - t, x0, cy + t, x0 + tw, cy);
-                    tri(x0 + tw * 0.9, cy - t, x0 + tw * 0.9, cy + t, x0 + tw * 1.9, cy);
-                    ctx.fillRect(x0 + tw * 1.9 + bw * 0.4, cy - t, bw, t * 2);
-                } else if (btn.kind === "prev") {
-                    const gw = tw * 1.9 + bw * 1.4;
-                    const x1 = cx + gw / 2;
-                    tri(x1, cy - t, x1, cy + t, x1 - tw, cy);
-                    tri(x1 - tw * 0.9, cy - t, x1 - tw * 0.9, cy + t, x1 - tw * 1.9, cy);
-                    ctx.fillRect(x1 - tw * 1.9 - bw * 1.4, cy - t, bw, t * 2);
-                }
-            }
+            kind: sbtn.kind
+            fill: "#cfd6e2"
+            sizeFactor: 0.26
+            barFactor: 0.07
         }
 
         MouseArea {
-            id: area
+            id: sbArea
             anchors.fill: parent
-            enabled: btn.active
+            enabled: sbtn.active
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
-            onClicked: btn.activated()
+            onClicked: sbtn.activated()
         }
     }
 
@@ -169,17 +143,56 @@ PopupOverlay {
         scale: Config.scale
         transformOrigin: Item.TopLeft
 
-        // Capa do álbum (ou placeholder com nota musical).
+        // Fundo "Now Playing" do WMP: preto nas bordas → azul escuro no
+        // centro → preto, dando o brilho azulado por trás da capa.
+        border.color: "#05070c"
+        gradient: Gradient {
+            GradientStop { position: 0.00; color: "#020409" }
+            GradientStop { position: 0.50; color: "#153b73" }
+            GradientStop { position: 1.00; color: "#020409" }
+        }
+
+        // Título / artista / aplicativo (topo, texto claro sobre o fundo escuro)
+        Column {
+            id: header
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.leftMargin: 14
+            anchors.rightMargin: 14
+            y: 12
+            spacing: 2
+
+            MarqueeText {
+                width: parent.width
+                // Só anima com o popup aberto; ao fechar, para e reseta.
+                active: root.visible
+                text: MediaPlayer.title || "Nada tocando"
+                pixelSize: Config.fontLarge
+                bold: true
+                color: "#ffffff"
+            }
+            WText {
+                width: parent.width
+                visible: MediaPlayer.artist !== ""
+                text: MediaPlayer.artist
+                font.pixelSize: Config.fontBody
+                color: "#c7d6ea"
+                elide: Text.ElideRight
+            }
+        }
+
+        // Capa do álbum centralizada (ou placeholder com nota musical).
         Rectangle {
             id: art
-            x: 12
-            y: 12
-            width: 56
-            height: 56
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.top: header.bottom
+            anchors.topMargin: 12
+            width: 196
+            height: 196
             radius: 3
-            color: "#e8eef7"
+            color: "#0a1526"
             border.width: 1
-            border.color: Theme.lightBorder
+            border.color: "#3a5a86"
 
             Image {
                 anchors.fill: parent
@@ -194,53 +207,20 @@ PopupOverlay {
                 anchors.centerIn: parent
                 visible: MediaPlayer.artUrl === ""
                 text: "♪"
-                font.pixelSize: 26
-                color: "#8aa0bd"
-            }
-        }
-
-        // Título / artista / aplicativo
-        Column {
-            anchors.left: art.right
-            anchors.leftMargin: 10
-            anchors.right: parent.right
-            anchors.rightMargin: 12
-            y: 14
-            spacing: 2
-
-            MarqueeText {
-                width: parent.width
-                // Só anima com o popup aberto; ao fechar, para e reseta.
-                active: root.visible
-                text: MediaPlayer.title || "Nada tocando"
-                pixelSize: Config.fontLarge
-                bold: true
-                color: Theme.headerText
-            }
-            WText {
-                width: parent.width
-                visible: MediaPlayer.artist !== ""
-                text: MediaPlayer.artist
-                font.pixelSize: Config.fontBody
-                color: Theme.text
-                elide: Text.ElideRight
-            }
-            WText {
-                width: parent.width
-                visible: MediaPlayer.identity !== ""
-                text: MediaPlayer.identity
-                font.pixelSize: Config.fontSmall
-                color: Theme.textDim
-                elide: Text.ElideRight
+                font.pixelSize: 64
+                color: "#5e7bb0"
             }
         }
 
         // Barra de tempo: [m:ss] ===========o======= [m:ss]
         Item {
             id: seek
-            x: 14
-            width: parent.width - 28
-            y: 80
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.leftMargin: 14
+            anchors.rightMargin: 14
+            anchors.top: art.bottom
+            anchors.topMargin: 12
             height: 14
 
             WText {
@@ -249,7 +229,7 @@ PopupOverlay {
                 anchors.verticalCenter: parent.verticalCenter
                 text: root.fmt(MediaPlayer.position)
                 font.pixelSize: Config.fontSmall
-                color: Theme.textDim
+                color: "#a9bcd8"
             }
             WText {
                 id: tTot
@@ -258,7 +238,7 @@ PopupOverlay {
                 // "--:--" quando o player não informa duração (ex.: rádio/stream ao vivo).
                 text: MediaPlayer.hasTimeline ? root.fmt(MediaPlayer.length) : "--:--"
                 font.pixelSize: Config.fontSmall
-                color: Theme.textDim
+                color: "#a9bcd8"
             }
 
             AeroSlider {
@@ -277,27 +257,52 @@ PopupOverlay {
             }
         }
 
-        // Controles: retroceder · play/pausar · avançar
+        // Faixa de fundo ligando o botão da esquerda ao da direita, passando
+        // por baixo de todos os botões (declarada antes da Row → fica atrás).
+        Rectangle {
+            anchors.left: controls.left
+            anchors.leftMargin: -17
+            anchors.right: controls.right
+            anchors.rightMargin: -17
+            anchors.verticalCenter: controls.verticalCenter
+            height: 36
+            radius: 60
+            antialiasing: true
+            color: Theme.mediaTrayBg
+
+            // Sombra interna (dá a sensação de rebaixo).
+            layer.enabled: true
+            layer.effect: InnerShadow {
+                radius: 5
+                samples: 11
+                horizontalOffset: 1
+                verticalOffset: 1
+                color: Qt.rgba(0, 0, 0, 0.75)
+            }
+        }
+
+        // Controles: anterior · play/pausar · próximo.
         Row {
+            id: controls
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom
-            anchors.bottomMargin: 12
-            spacing: 12
+            anchors.bottomMargin: 6
+            // spacing negativo (≈ -concaveD) → o lado côncavo dos laterais
+            // encosta no círculo do central, deixando só o anel (margem) visível.
+            spacing: -3
 
-            CtrlButton {
+            SideButton {
                 anchors.verticalCenter: parent.verticalCenter
                 kind: "prev"
                 active: MediaPlayer.canPrev
                 onActivated: MediaPlayer.previous()
             }
-            CtrlButton {
+
+            CenterButton {
                 anchors.verticalCenter: parent.verticalCenter
-                kind: MediaPlayer.isPlaying ? "pause" : "play"
-                primary: true
-                active: MediaPlayer.canToggle
-                onActivated: MediaPlayer.playPause()
             }
-            CtrlButton {
+
+            SideButton {
                 anchors.verticalCenter: parent.verticalCenter
                 kind: "next"
                 active: MediaPlayer.canNext

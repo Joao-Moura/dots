@@ -70,9 +70,12 @@ Scope {
                     Layout.rightMargin: 2
                 }
 
-                KeyboardIndicator {
-                    Layout.fillHeight: true
-                }
+                // Indicador us/jp desativado: o fcitx5 já exibe o próprio ícone
+                // na bandeja. Para reativar, descomente este bloco — o componente
+                // KeyboardIndicator.qml e o serviço Keyboard.qml continuam no repo.
+                // KeyboardIndicator {
+                //     Layout.fillHeight: true
+                // }
 
                 MediaIndicator {
                     id: mediaButton

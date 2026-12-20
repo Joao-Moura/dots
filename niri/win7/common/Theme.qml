@@ -6,6 +6,11 @@ import Quickshell
 Singleton {
     readonly property string font: Config.fontFamily
 
+    // Controles do mini-player (estilo WMP): cinza de fundo/anel dos botões
+    // e a borda dos botões laterais.
+    readonly property color mediaTrayBg: "#404143"
+    readonly property color mediaCtrlBorder: "#6c6d71"
+
     // Vidro
     readonly property color glassTop: Qt.rgba(0.60, 0.74, 0.88, 0.55)
     readonly property color glassMidHi: Qt.rgba(0.30, 0.44, 0.60, 0.62)
