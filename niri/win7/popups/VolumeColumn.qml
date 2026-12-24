@@ -17,6 +17,13 @@ Item {
     readonly property real vol: au ? au.volume : 0
     readonly property bool muted: au ? au.muted : false
 
+    // Volume do dispositivo (saída padrão), teto dos apps. 1 até ficar pronto.
+    readonly property real deviceVol: Audio.ready ? Audio.volume : 1
+    // Volume "efetivo" exibido: para apps é RELATIVO ao dispositivo
+    // (app × dispositivo), então um app a 100% com o dispositivo a 50% aparece
+    // no máximo em 50%. A coluna do dispositivo mostra o próprio volume.
+    readonly property real displayVol: col.device ? col.vol : col.vol * col.deviceVol
+
     readonly property string iconSource: col.device
         ? Audio.speakerIcon
         : (Apps.iconForStream(col.node ? col.node.properties : null)
@@ -82,10 +89,22 @@ Item {
         vertical: true
         ticks: true
         enabled: col.hasAudio
-        value: col.vol
+        // Mutado → mostra zero visualmente (arrastar desmuta e aplica o volume).
+        value: col.muted ? 0 : col.displayVol
         fillColor: col.muted ? Theme.sliderFillMuted : Theme.sliderFill
         wheelStep: 0.05
-        onMoved: v => Audio.setNodeVolume(col.node, v)
+        // App: a posição é o volume EFETIVO (relativo ao dispositivo), então
+        // convertemos de volta para o volume próprio do app (app = efetivo /
+        // dispositivo), limitado a 100% → o handle não passa do nível do
+        // dispositivo. Dispositivo: aplica direto.
+        onMoved: v => {
+            if (col.device) {
+                Audio.setNodeVolume(col.node, v);
+            } else {
+                const dv = col.deviceVol;
+                Audio.setNodeVolume(col.node, dv > 0 ? Math.min(1, v / dv) : 0);
+            }
+        }
     }
 
     // Mudo: checkbox + ícone de alto-falante
@@ -124,7 +143,7 @@ Item {
             width: 14
             height: 14
             anchors.verticalCenter: parent.verticalCenter
-            source: Audio.volumeIcon(col.vol, col.muted)
+            source: Audio.volumeIcon(col.displayVol, col.muted)
             sourceClipRect: Audio.volumeIconClip
             fillMode: Image.PreserveAspectFit
             smooth: true
