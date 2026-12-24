@@ -5,7 +5,7 @@ import QtQuick
 // sizeFactor/barFactor permitem afinar o tamanho relativo ao menor lado.
 Canvas {
     id: g
-    property string kind: "play"        // play | pause | prev | next
+    property string kind: "play"        // play | pause | prev | next | loop | loopOne | list
     property color fill: "#ffffff"
     property real sizeFactor: 0.24      // meia-altura do glifo (× menor lado)
     property real barFactor: 0.08       // largura das barras/traço
@@ -40,6 +40,54 @@ Canvas {
         } else if (g.kind === "play") {
             const pw = t * 1.1;
             tri(cx - pw * 0.5, cy - t, cx - pw * 0.5, cy + t, cx + pw * 1.0, cy);
+        } else if (g.kind === "loop" || g.kind === "loopOne") {
+            // Seta circular (replay): arco quase completo com uma abertura no
+            // topo e uma ponta de seta onde o traço termina. "loopOne" (repetir
+            // a faixa) acrescenta um "1" no centro.
+            const r = t * 0.95;
+            const lw = Math.max(1.3, bw * 1.2);
+            ctx.strokeStyle = g.fill;
+            ctx.lineWidth = lw;
+            ctx.lineCap = "round";
+            const gap = 0.9;                 // meia-abertura (rad) no topo
+            const a0 = -Math.PI / 2 + gap;   // logo à direita do topo
+            const a1 = 3 * Math.PI / 2 - gap; // dá a volta até a esquerda do topo
+            ctx.beginPath();
+            ctx.arc(cx, cy, r, a0, a1, false);
+            ctx.stroke();
+            // Ponta da seta no fim do arco, apontando na direção do movimento.
+            const ex = cx + r * Math.cos(a1);
+            const ey = cy + r * Math.sin(a1);
+            const dx = -Math.sin(a1), dy = Math.cos(a1);   // tangente (sentido do traço)
+            const px = -dy, py = dx;                        // perpendicular
+            const ah = t * 0.78;                            // comprimento da ponta
+            const aw = t * 0.52;                            // meia-largura da base
+            tri(ex + dx * ah, ey + dy * ah,
+                ex + px * aw, ey + py * aw,
+                ex - px * aw, ey - py * aw);
+            // "1" central para "repetir a faixa".
+            if (g.kind === "loopOne") {
+                ctx.fillStyle = g.fill;
+                ctx.font = "bold " + (t * 1.15) + "px sans-serif";
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.fillText("1", cx, cy + t * 0.04);
+            }
+        } else if (g.kind === "list") {
+            // Três barras horizontais (menu / lista de players).
+            const lw = Math.max(1.4, bw * 1.2);
+            const hw = t * 0.95;             // meia-largura das barras
+            const vg = t * 0.72;             // espaçamento vertical entre barras
+            ctx.strokeStyle = g.fill;
+            ctx.lineWidth = lw;
+            ctx.lineCap = "round";
+            for (let i = -1; i <= 1; i++) {
+                const y = cy + i * vg;
+                ctx.beginPath();
+                ctx.moveTo(cx - hw, y);
+                ctx.lineTo(cx + hw, y);
+                ctx.stroke();
+            }
         } else {
             // Desenha "next" (⏭); "prev" (⏮) é o espelho → inverte o contexto.
             if (g.kind === "prev") {

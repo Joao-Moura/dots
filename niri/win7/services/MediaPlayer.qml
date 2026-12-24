@@ -78,6 +78,15 @@ Singleton {
     readonly property bool canNext: active ? current.canGoNext : false
     readonly property bool canPrev: active ? current.canGoPrevious : false
 
+    // ── Repetição (loop / replay) ────────────────────────────
+    // O MPRIS expõe LoopStatus = None | Track | Playlist. Para o botão
+    // de "replay" tratamos como liga/desliga: ligado = Track (repete a
+    // faixa atual). loopActive também considera Playlist como "ligado".
+    readonly property bool loopSupported: active ? current.loopSupported : false
+    readonly property int loopState: active ? current.loopState : MprisLoopState.None
+    readonly property bool loopActive: active && loopState !== MprisLoopState.None
+    readonly property bool loopOne: active && loopState === MprisLoopState.Track
+
     readonly property string title: active ? (current.trackTitle || "") : ""
     readonly property string artist: {
         if (!active)
@@ -86,14 +95,59 @@ Singleton {
     }
     readonly property string identity: active ? (current.identity || "") : ""
 
-    // Capa do álbum — só imagens locais (file://|image://), igual ao
-    // resto do shell: evita que o player faça o Quickshell baixar URLs
-    // remotas (rastreamento / SSRF).
+    // Capa do álbum. Imagens locais (file://|image://) são sempre aceitas.
+    // Imagens remotas só são buscadas de hosts HTTPS confiáveis (allowlist:
+    // CDN do Spotify) — assim o Spotify mostra a capa sem deixar um player
+    // qualquer fazer o Quickshell baixar URLs arbitrárias (rastreamento / SSRF).
+    readonly property var trustedArtHostSuffixes: [".scdn.co"]
+
     readonly property string artUrl: {
         if (!active)
             return "";
-        const u = current.trackArtUrl || "";
-        return (u.startsWith("file://") || u.startsWith("image://")) ? u : "";
+        let u = current.trackArtUrl || "";
+        if (u.startsWith("file://") || u.startsWith("image://"))
+            return u;
+        // Legado: o Spotify às vezes informa open.spotify.com/image/<id>,
+        // cuja capa real mora no CDN i.scdn.co/image/<id>.
+        if (u.startsWith("https://open.spotify.com/image/"))
+            u = "https://i.scdn.co/image/" + u.slice("https://open.spotify.com/image/".length);
+        if (u.startsWith("https://") && isTrustedArtHost(u))
+            return u;
+        return "";
+    }
+
+    // Host confiável para capa remota? Só HTTPS, comparado contra a allowlist.
+    function isTrustedArtHost(url) {
+        const host = artHost(url);
+        for (let i = 0; i < trustedArtHostSuffixes.length; i++) {
+            const suf = trustedArtHostSuffixes[i];
+            if (host === suf.slice(1) || host.endsWith(suf))
+                return true;
+        }
+        return false;
+    }
+
+    // Extrai o host de uma URL https:// sem depender de URL() (ausente no
+    // motor JS do QML). Descarta userinfo (user@) e porta, e para a
+    // autoridade no primeiro / \ ? ou # — evita bypass tipo
+    // https://i.scdn.co@evil.com/ ou https://scdn.co.evil.com/.
+    function artHost(url) {
+        let s = url.slice(url.indexOf("://") + 3);
+        let end = s.length;
+        const delims = ["/", "\\", "?", "#"];
+        for (let i = 0; i < delims.length; i++) {
+            const k = s.indexOf(delims[i]);
+            if (k >= 0 && k < end)
+                end = k;
+        }
+        let auth = s.slice(0, end);
+        const at = auth.lastIndexOf("@");     // descarta userinfo
+        if (at >= 0)
+            auth = auth.slice(at + 1);
+        const colon = auth.indexOf(":");      // descarta porta
+        if (colon >= 0)
+            auth = auth.slice(0, colon);
+        return auth.toLowerCase();
     }
 
     // ── Linha do tempo (posição / duração) ──────────────────
@@ -179,5 +233,31 @@ Singleton {
     function previous() {
         if (active && current.canGoPrevious)
             current.previous();
+    }
+
+    // Cicla a repetição como o Spotify: None → Playlist (repete tudo) →
+    // Track (repete a faixa) → None.
+    function cycleLoop() {
+        if (!active || !current.loopSupported)
+            return;
+        switch (current.loopState) {
+        case MprisLoopState.None:     current.loopState = MprisLoopState.Playlist; break;
+        case MprisLoopState.Playlist: current.loopState = MprisLoopState.Track;    break;
+        default:                      current.loopState = MprisLoopState.None;     break;
+        }
+    }
+
+    // Escolhe manualmente qual player o popup mostra/controla. A seleção
+    // vale até outro player começar a tocar (ver Instantiator acima).
+    function selectPlayer(p) {
+        if (p)
+            current = p;
+    }
+
+    // Rótulo amigável do player para o menu de seleção.
+    function playerLabel(p) {
+        if (!p)
+            return "";
+        return p.identity || p.desktopEntry || p.trackTitle || "Player";
     }
 }

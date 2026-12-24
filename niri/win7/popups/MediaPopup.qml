@@ -33,12 +33,17 @@ PopupOverlay {
         openUnder(item);
     }
 
+    // Menu de seleção de player (botão da direita) aberto?
+    property bool pickerOpen: false
+    // Ao fechar o popup (clique fora / Esc), fecha também o menu.
+    onVisibleChanged: if (!visible) root.pickerOpen = false
+
     // Sem auto-fechamento: o popup permanece aberto até ser dispensado
     // (clique fora ou Esc). Assim trocar de faixa não fecha o mini-player.
 
     // ── Botão lateral (anterior / próximo) ───────────────────
-    // Menor que o central, fundo transparente, borda #6c6d71 e um lado CÔNCAVO
-    // que abraça o botão central.
+    // Menor que o central, miolo rente à bandeja, borda #6c6d71 e um lado
+    // CÔNCAVO que abraça o botão central.
     component SideButton: Item {
         id: sbtn
         property string kind: "next"    // prev | next
@@ -56,9 +61,17 @@ PopupOverlay {
         // Espelha a coordenada X para o "next" (lado côncavo na esquerda) sem
         // usar transform de escala negativa — evita assimetria de render.
         function mx(x) { return kind === "next" ? width - x : x; }
-        // Cor de fundo (hover/press), compartilhada entre as formas.
-        readonly property color bgFill: sbArea.pressed ? Qt.rgba(1, 1, 1, 0.20)
-            : (sbArea.containsMouse ? Qt.rgba(1, 1, 1, 0.13) : "transparent")
+        // Cor de fundo (hover/press), compartilhada entre as formas. A base é
+        // OPACA e igual à cor da bandeja atrás do botão: o miolo fica rente à
+        // bandeja (parece transparente), mas cobre a sombra projetada — que com
+        // fillColor transparente vazava para DENTRO do contorno. Hover/press
+        // apenas clareiam essa base.
+        function tintBg(t) {
+            const b = Theme.mediaTrayBg;
+            return Qt.rgba(b.r + (1 - b.r) * t, b.g + (1 - b.g) * t, b.b + (1 - b.b) * t, 1);
+        }
+        readonly property color bgFill: sbArea.pressed ? tintBg(0.20)
+            : (sbArea.containsMouse ? tintBg(0.13) : Theme.mediaTrayBg)
 
         // Sombra externa do botão (segue o contorno + glifo).
         // autoPaddingEnabled expande a área de desenho para não cortar.
@@ -132,6 +145,39 @@ PopupOverlay {
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             onClicked: sbtn.activated()
+        }
+    }
+
+    // ── Botão só-ícone (loop / seletor) ──────────────────────
+    // Sem a forma glossy dos SideButton: apenas o glifo, que clareia no
+    // hover e acende em azul quando "on" (ex.: replay ligado).
+    component IconButton: Item {
+        id: ib
+        property string kind: "loop"
+        property bool active: true      // habilitado (senão esmaece e ignora clique)
+        property bool on: false         // estado ligado (destaque azul)
+        signal activated()
+
+        width: 22
+        height: 22
+        opacity: active ? 1 : 0.35
+
+        Glyph {
+            anchors.fill: parent
+            kind: ib.kind
+            sizeFactor: 0.30
+            barFactor: 0.075
+            fill: ib.on ? "#4ec3ff"
+                : (ibArea.containsMouse ? "#ffffff" : "#cfd6e2")
+        }
+
+        MouseArea {
+            id: ibArea
+            anchors.fill: parent
+            enabled: ib.active
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: ib.activated()
         }
     }
 
@@ -261,9 +307,9 @@ PopupOverlay {
         // por baixo de todos os botões (declarada antes da Row → fica atrás).
         Rectangle {
             anchors.left: controls.left
-            anchors.leftMargin: -17
+            anchors.leftMargin: -60
             anchors.right: controls.right
-            anchors.rightMargin: -17
+            anchors.rightMargin: -60
             anchors.verticalCenter: controls.verticalCenter
             height: 36
             radius: 60
@@ -307,6 +353,67 @@ PopupOverlay {
                 kind: "next"
                 active: MediaPlayer.canNext
                 onActivated: MediaPlayer.next()
+            }
+        }
+
+        // Repetição (cicla sem loop → repete tudo → repete a faixa) — braço
+        // esquerdo da bandeja. O "1" aparece só no modo "repetir a faixa".
+        IconButton {
+            id: loopBtn
+            kind: MediaPlayer.loopOne ? "loopOne" : "loop"
+            anchors.verticalCenter: controls.verticalCenter
+            anchors.right: controls.left
+            anchors.rightMargin: 10
+            active: MediaPlayer.loopSupported
+            on: MediaPlayer.loopActive
+            onActivated: MediaPlayer.cycleLoop()
+        }
+
+        // Seletor de player (qual fonte o popup mostra/controla) — braço direito.
+        IconButton {
+            id: pickBtn
+            kind: "list"
+            anchors.verticalCenter: controls.verticalCenter
+            anchors.left: controls.right
+            anchors.leftMargin: 10
+            active: MediaPlayer.players.length > 0
+            on: root.pickerOpen
+            onActivated: root.pickerOpen = !root.pickerOpen
+        }
+
+        // Menu de players (abre acima do botão seletor, por cima de tudo).
+        Rectangle {
+            id: playerMenu
+            visible: root.pickerOpen && MediaPlayer.players.length > 0
+            width: 180
+            anchors.right: pickBtn.right
+            anchors.bottom: pickBtn.top
+            anchors.bottomMargin: 4
+            height: playerCol.implicitHeight + 6
+            radius: 3
+            color: "white"
+            border.width: 1
+            border.color: Theme.mediaCtrlBorder
+
+            Column {
+                id: playerCol
+                x: 3
+                y: 3
+                width: parent.width - 6
+
+                Repeater {
+                    model: MediaPlayer.players
+
+                    MenuRow {
+                        width: playerCol.width
+                        text: MediaPlayer.playerLabel(modelData)
+                        bold: modelData === MediaPlayer.current
+                        onTriggered: {
+                            MediaPlayer.selectPlayer(modelData);
+                            root.pickerOpen = false;
+                        }
+                    }
+                }
             }
         }
     }
