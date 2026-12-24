@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Widgets
 import qs.common
+import qs.popups
 
 // Menu Iniciar: fixados / Todos os Programas / busca à esquerda,
 // pastas e energia à direita. Teclado: digitar busca, ↑↓ navegam,
@@ -260,13 +261,16 @@ PopupOverlay {
                 color: Theme.textDim
             }
 
-            IconImage {
+            Glyph {
                 id: searchIcon
                 anchors.right: parent.right
                 anchors.rightMargin: 6
                 anchors.verticalCenter: parent.verticalCenter
-                implicitSize: 16
-                source: Apps.iconPath("system-search", "edit-find")
+                width: 18
+                height: 18
+                kind: "search"
+                sizeFactor: 0.30           // lupa maior dentro do box
+                fill: Theme.link           // lupa azul
             }
         }
 

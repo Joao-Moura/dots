@@ -5,7 +5,7 @@ import QtQuick
 // sizeFactor/barFactor permitem afinar o tamanho relativo ao menor lado.
 Canvas {
     id: g
-    property string kind: "play"        // play | pause | prev | next | loop | loopOne | list
+    property string kind: "play"        // play | pause | prev | next | loop | loopOne | list | search
     property color fill: "#ffffff"
     property real sizeFactor: 0.24      // meia-altura do glifo (× menor lado)
     property real barFactor: 0.08       // largura das barras/traço
@@ -88,6 +88,28 @@ Canvas {
                 ctx.lineTo(cx + hw, y);
                 ctx.stroke();
             }
+        } else if (g.kind === "search") {
+            // Lupa: lente (círculo) em cima-à-direita e cabo saindo a 45°
+            // para baixo-à-esquerda.
+            const lw = Math.max(1.3, bw * 1.3);
+            ctx.strokeStyle = g.fill;
+            ctx.lineWidth = lw;
+            ctx.lineCap = "round";
+            const r = t * 0.72;             // raio da lente
+            const lx = cx + t * 0.24;       // centro da lente (desloca p/ cima-dir.)
+            const ly = cy - t * 0.24;
+            ctx.beginPath();
+            ctx.arc(lx, ly, r, 0, Math.PI * 2);
+            ctx.stroke();
+            // Cabo: da borda inferior-esquerda da lente para fora.
+            const a = 3 * Math.PI / 4;
+            const hx = lx + r * Math.cos(a);
+            const hy = ly + r * Math.sin(a);
+            const hLen = t * 1.05;
+            ctx.beginPath();
+            ctx.moveTo(hx, hy);
+            ctx.lineTo(hx + hLen * Math.cos(a), hy + hLen * Math.sin(a));
+            ctx.stroke();
         } else {
             // Desenha "next" (⏭); "prev" (⏮) é o espelho → inverte o contexto.
             if (g.kind === "prev") {
